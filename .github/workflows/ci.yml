@@ -1,0 +1,31 @@
+name: CI / Build & Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt --quiet
+      - run: python -m pytest tests/ -v
+
+  build-and-promote:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    uses: dswooshdotcom/workflows-central/.github/workflows/build-artifact.yml@main
+    with:
+      app-name: app-sample
+      build-command: |
+        pip install -r requirements.txt -t src/__deps__ --quiet
+        zip -r artifact.zip src/ -x "**/__pycache__/*"
+      config-repo: dswooshdotcom/config-repo
+    secrets:
+      CONFIG_REPO_TOKEN: ${{ secrets.CONFIG_REPO_TOKEN }}
